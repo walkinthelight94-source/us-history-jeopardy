@@ -1,0 +1,1292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>US History EOC Jeopardy</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: 'Helvetica Neue', Arial, sans-serif;
+    background: #060CE9;
+    color: #fff;
+    overflow: hidden;
+  }
+  #app { width: 100vw; height: 100vh; position: relative; }
+  .screen {
+    display: none;
+    width: 100%;
+    height: 100%;
+    flex-direction: column;
+    overflow: auto;
+  }
+  .screen.active { display: flex; }
+
+  /* Day Picker */
+  #dayPicker { padding: 40px; align-items: center; justify-content: center; text-align: center; }
+  #dayPicker h1 {
+    font-size: clamp(2rem, 5vw, 4rem);
+    color: #FFCC00;
+    text-shadow: 3px 3px 0 #000;
+    letter-spacing: 2px;
+    margin-bottom: 8px;
+    font-weight: 900;
+  }
+  #dayPicker h2 { font-size: 1.4rem; margin-bottom: 30px; opacity: 0.9; }
+  .day-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 16px;
+    width: 100%;
+    max-width: 1200px;
+  }
+  .day-card {
+    background: #0810AA;
+    border: 4px solid #000;
+    box-shadow: 4px 4px 0 #000;
+    color: #FFCC00;
+    padding: 20px 16px;
+    cursor: pointer;
+    text-align: left;
+    font-family: inherit;
+    font-weight: 900;
+    transition: transform 0.1s ease;
+  }
+  .day-card:hover { transform: translate(-2px, -2px); box-shadow: 6px 6px 0 #000; }
+  .day-card .day-num { font-size: 0.95rem; opacity: 0.85; letter-spacing: 1px; }
+  .day-card .day-topic { font-size: 1.5rem; margin: 6px 0 4px; line-height: 1.1; }
+  .day-card .day-teks { font-size: 0.75rem; color: #fff; opacity: 0.7; font-weight: 400; }
+  .footer-tip { margin-top: 30px; font-size: 0.9rem; opacity: 0.75; }
+
+  /* Team Setup */
+  #teamSetup { padding: 40px; align-items: center; justify-content: center; text-align: center; }
+  #teamSetup h2 { font-size: 2rem; color: #FFCC00; margin-bottom: 20px; }
+  #teamSetup .day-info { font-size: 1.1rem; margin-bottom: 30px; opacity: 0.9; }
+  .team-count-row { margin-bottom: 30px; }
+  .team-count-row button {
+    background: #0810AA; border: 3px solid #000; color: #FFCC00;
+    padding: 12px 24px; font-size: 1.1rem; font-family: inherit; font-weight: 700;
+    cursor: pointer; margin: 0 6px;
+  }
+  .team-count-row button.selected { background: #FFCC00; color: #060CE9; }
+  .team-name-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; max-width: 800px; margin-bottom: 30px; }
+  .team-name-grid input {
+    padding: 12px; font-size: 1.1rem; font-family: inherit; font-weight: 700;
+    background: #fff; color: #060CE9; border: 3px solid #000;
+  }
+  .primary-btn {
+    background: #FFCC00; color: #060CE9; border: 4px solid #000;
+    padding: 14px 36px; font-size: 1.3rem; font-family: inherit; font-weight: 900;
+    cursor: pointer; box-shadow: 4px 4px 0 #000; letter-spacing: 1px;
+  }
+  .primary-btn:hover { transform: translate(-2px, -2px); box-shadow: 6px 6px 0 #000; }
+  .secondary-btn {
+    background: transparent; color: #fff; border: 2px solid #fff;
+    padding: 8px 20px; font-size: 0.95rem; font-family: inherit; font-weight: 700;
+    cursor: pointer; margin: 4px;
+  }
+  .secondary-btn:hover { background: #fff; color: #060CE9; }
+
+  /* Board */
+  #board { padding: 12px; }
+  .board-header {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 8px; gap: 12px; flex-wrap: wrap;
+  }
+  .board-header .title { font-size: 1.2rem; color: #FFCC00; font-weight: 900; }
+  .board-header .controls { display: flex; gap: 6px; flex-wrap: wrap; }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    grid-template-rows: auto repeat(5, 1fr);
+    gap: 6px;
+    flex: 1;
+    min-height: 0;
+  }
+  .cat-header {
+    background: #0810AA;
+    border: 3px solid #000;
+    display: flex; align-items: center; justify-content: center;
+    text-align: center; padding: 8px;
+    font-size: clamp(0.85rem, 1.2vw, 1.2rem);
+    font-weight: 900; color: #fff; letter-spacing: 1px;
+    text-transform: uppercase;
+    line-height: 1.1;
+  }
+  .cell {
+    background: #060CE9;
+    border: 3px solid #000;
+    display: flex; align-items: center; justify-content: center;
+    font-size: clamp(1.5rem, 4vw, 3rem);
+    font-weight: 900;
+    color: #FFCC00;
+    text-shadow: 2px 2px 0 #000;
+    cursor: pointer;
+    font-family: 'Times New Roman', Georgia, serif;
+  }
+  .cell:hover { background: #1820F0; }
+  .cell.used {
+    background: transparent; cursor: default; color: transparent; text-shadow: none;
+    border-color: #000;
+  }
+  .cell.used:hover { background: transparent; }
+
+  /* Scoreboard */
+  .scoreboard {
+    display: flex; gap: 8px; flex-wrap: wrap;
+    margin-top: 8px;
+  }
+  .team-score {
+    flex: 1 1 200px;
+    background: #0810AA;
+    border: 3px solid #000;
+    padding: 8px 12px;
+    display: flex; flex-direction: column; align-items: center;
+  }
+  .team-score .name { font-size: 1rem; font-weight: 700; color: #fff; margin-bottom: 4px; }
+  .team-score .score { font-size: 2rem; font-weight: 900; color: #FFCC00; text-shadow: 2px 2px 0 #000; }
+  .team-score .buttons { margin-top: 6px; display: flex; gap: 4px; }
+  .team-score button {
+    background: #FFCC00; color: #060CE9; border: 2px solid #000;
+    padding: 4px 12px; font-weight: 900; font-family: inherit; font-size: 0.9rem;
+    cursor: pointer;
+  }
+  .team-score button.minus { background: #fff; }
+
+  /* Clue / Answer Screen */
+  #clueScreen { padding: 40px; align-items: center; justify-content: center; text-align: center; }
+  #clueScreen .meta { font-size: 1rem; color: #FFCC00; margin-bottom: 12px; letter-spacing: 1px; }
+  #clueScreen .clue-text {
+    font-size: clamp(1.4rem, 3.5vw, 2.8rem);
+    line-height: 1.3;
+    max-width: 1100px;
+    text-transform: uppercase;
+    font-weight: 900;
+    text-shadow: 3px 3px 0 #000;
+    margin-bottom: 30px;
+  }
+  #clueScreen .answer-text {
+    font-size: clamp(1.6rem, 4vw, 3rem);
+    color: #FFCC00;
+    text-shadow: 3px 3px 0 #000;
+    font-weight: 900;
+    margin-bottom: 30px;
+    display: none;
+  }
+  #clueScreen .answer-text.shown { display: block; }
+  #clueScreen .actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-bottom: 20px; }
+  #clueScreen .team-buttons { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; max-width: 900px; }
+  .team-btn {
+    background: #fff; color: #060CE9; border: 3px solid #000;
+    padding: 10px 16px; font-weight: 900; font-family: inherit;
+    cursor: pointer; font-size: 1rem; min-width: 140px;
+  }
+  .team-btn .label { display: block; font-size: 0.85rem; color: #060CE9; }
+  .team-btn .actions { display: flex; gap: 4px; margin-top: 4px; justify-content: center; }
+  .team-btn .actions span {
+    background: #060CE9; color: #FFCC00; padding: 4px 10px; border: 2px solid #000;
+    font-size: 0.9rem;
+  }
+  .team-btn .actions span.wrong { background: #c00; color: #fff; }
+
+  /* Daily Double */
+  .daily-double-banner {
+    font-size: clamp(2.5rem, 6vw, 5rem);
+    font-weight: 900;
+    color: #FFCC00;
+    text-shadow: 4px 4px 0 #000;
+    letter-spacing: 4px;
+    margin-bottom: 24px;
+    animation: dd-pulse 1s ease-in-out infinite alternate;
+  }
+  @keyframes dd-pulse {
+    from { transform: scale(1); }
+    to { transform: scale(1.05); }
+  }
+  .wager-row { margin: 24px 0; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; justify-content: center; }
+  .wager-row select, .wager-row input {
+    padding: 12px; font-size: 1.2rem; font-family: inherit; font-weight: 700;
+    background: #fff; color: #060CE9; border: 3px solid #000;
+  }
+  .wager-row label { font-size: 1rem; }
+
+  /* Final Jeopardy */
+  #finalScreen { padding: 30px; align-items: center; text-align: center; }
+  #finalScreen h2 { font-size: clamp(2rem, 5vw, 3.5rem); color: #FFCC00; margin-bottom: 16px; text-shadow: 3px 3px 0 #000; }
+  #finalScreen .stage-info { font-size: 1.1rem; opacity: 0.9; margin-bottom: 20px; }
+  #finalScreen .final-content { width: 100%; max-width: 1000px; }
+  .final-wagers { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-bottom: 24px; }
+  .final-wagers .wager-card { background: #0810AA; border: 3px solid #000; padding: 12px; }
+  .final-wagers .wager-card .name { font-weight: 900; margin-bottom: 4px; }
+  .final-wagers .wager-card .current-score { font-size: 0.9rem; opacity: 0.85; margin-bottom: 8px; }
+  .final-wagers .wager-card input { width: 100%; padding: 8px; font-size: 1rem; border: 2px solid #000; font-family: inherit; font-weight: 700; }
+  .final-results { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+  .final-results .result-card { background: #0810AA; border: 3px solid #000; padding: 12px; }
+  .final-results .result-card .actions { display: flex; gap: 6px; margin-top: 8px; justify-content: center; }
+  .final-results .result-card button {
+    background: #FFCC00; color: #060CE9; border: 2px solid #000;
+    padding: 6px 14px; font-weight: 900; font-family: inherit; cursor: pointer;
+  }
+  .final-results .result-card button.wrong { background: #fff; }
+
+  /* Game Over */
+  #gameOver { padding: 40px; align-items: center; justify-content: center; text-align: center; }
+  #gameOver h2 { font-size: 3rem; color: #FFCC00; text-shadow: 3px 3px 0 #000; margin-bottom: 20px; }
+  #gameOver .winner { font-size: 2rem; margin-bottom: 30px; }
+  .final-standings { display: grid; gap: 10px; margin-bottom: 30px; min-width: 320px; }
+  .final-standings .standing { background: #0810AA; border: 3px solid #000; padding: 14px; display: flex; justify-content: space-between; align-items: center; min-width: 320px; }
+  .final-standings .standing.first { background: #FFCC00; color: #060CE9; }
+  .final-standings .standing .place { font-weight: 900; font-size: 1.2rem; margin-right: 12px; }
+  .final-standings .standing .name { flex: 1; text-align: left; font-weight: 700; font-size: 1.1rem; }
+  .final-standings .standing .pts { font-weight: 900; font-size: 1.4rem; }
+
+  /* Print key (hidden in normal view, shown only when print-key window opens) */
+  @media print {
+    body { background: #fff; color: #000; }
+    .no-print { display: none !important; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- DAY PICKER -->
+  <div id="dayPicker" class="screen active">
+    <h1>US HISTORY EOC JEOPARDY</h1>
+    <h2>10-Day STAAR Review</h2>
+    <div class="day-grid" id="dayGrid"></div>
+    <div class="footer-tip">Click a day to start. Use the Print Key button on each board for the teacher answer key.</div>
+  </div>
+
+  <!-- TEAM SETUP -->
+  <div id="teamSetup" class="screen">
+    <h2 id="teamSetupTitle">Set Up Teams</h2>
+    <div class="day-info" id="teamSetupSubtitle"></div>
+    <div class="team-count-row">
+      <span style="margin-right:10px;">How many teams?</span>
+      <button data-count="2">2</button>
+      <button data-count="3">3</button>
+      <button data-count="4">4</button>
+      <button data-count="5">5</button>
+      <button data-count="6">6</button>
+    </div>
+    <div class="team-name-grid" id="teamNameGrid"></div>
+    <div>
+      <button class="secondary-btn" id="setupBackBtn">&larr; Back to Days</button>
+      <button class="primary-btn" id="startGameBtn">Start Game &rarr;</button>
+    </div>
+  </div>
+
+  <!-- BOARD -->
+  <div id="board" class="screen">
+    <div class="board-header">
+      <div class="title" id="boardTitle"></div>
+      <div class="controls">
+        <button class="secondary-btn" id="finalJeopardyBtn">Go to Final Jeopardy</button>
+        <button class="secondary-btn" id="printKeyBtn">Print Answer Key</button>
+        <button class="secondary-btn" id="resetGameBtn">Reset Scores</button>
+        <button class="secondary-btn" id="backToPickerBtn">Back to Days</button>
+      </div>
+    </div>
+    <div class="grid" id="boardGrid"></div>
+    <div class="scoreboard" id="scoreboard"></div>
+  </div>
+
+  <!-- CLUE SCREEN -->
+  <div id="clueScreen" class="screen">
+    <div class="meta" id="clueMeta"></div>
+    <div class="clue-text" id="clueText"></div>
+    <div class="answer-text" id="answerText"></div>
+    <div class="actions">
+      <button class="primary-btn" id="showAnswerBtn">Show Answer</button>
+      <button class="secondary-btn" id="backToBoardBtn">Back to Board</button>
+    </div>
+    <div class="team-buttons" id="teamScoreButtons"></div>
+  </div>
+
+  <!-- DAILY DOUBLE WAGER -->
+  <div id="ddScreen" class="screen">
+    <div class="daily-double-banner">DAILY DOUBLE!</div>
+    <div class="meta" id="ddMeta"></div>
+    <div class="wager-row">
+      <label for="ddTeam">Team:</label>
+      <select id="ddTeam"></select>
+    </div>
+    <div class="wager-row">
+      <label for="ddWager">Wager $:</label>
+      <input type="number" id="ddWager" min="0" step="100" placeholder="Enter wager">
+      <span id="ddMaxWager" style="opacity:0.85;"></span>
+    </div>
+    <div class="actions">
+      <button class="primary-btn" id="ddRevealBtn">Reveal Clue</button>
+      <button class="secondary-btn" id="ddCancelBtn">Cancel</button>
+    </div>
+  </div>
+
+  <!-- FINAL JEOPARDY -->
+  <div id="finalScreen" class="screen">
+    <div class="final-content" id="finalContent"></div>
+  </div>
+
+  <!-- GAME OVER -->
+  <div id="gameOver" class="screen">
+    <h2>Game Over!</h2>
+    <div class="winner" id="winnerLine"></div>
+    <div class="final-standings" id="finalStandings"></div>
+    <div>
+      <button class="primary-btn" id="playSameDayBtn">Play This Day Again</button>
+      <button class="secondary-btn" id="backToPickerBtn2">Back to Days</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+/* ---------- GAME DATA ---------- */
+const DAYS = [
+  {
+    id: 1, topic: "Industrialization",
+    subtitle: "Industrialization and Transition in American Society",
+    teks: "TEKS 3A, 3B, 3C, 12A, 13A, 15B, 26A, 27A",
+    categories: [
+      { title: "BIG BUSINESS", clues: [
+        { v: 100, c: "This economic system allows private businesses to compete free of government control.", a: "Free Enterprise System" },
+        { v: 200, c: "A large business entity that is separate and distinct from its owners.", a: "Corporation" },
+        { v: 300, c: "A person who starts new businesses based on their inventions, services, or ideas.", a: "Entrepreneur" },
+        { v: 400, c: "Exclusive possession or control of the supply or trade in a commodity or service.", a: "Monopoly" },
+        { v: 500, c: "French phrase describing the policy of letting business take its own course without government interference.", a: "Laissez-Faire" }
+      ]},
+      { title: "WORKERS UNITE", clues: [
+        { v: 100, c: "The practice of employing minors for low wages and poor working conditions.", a: "Child Labor" },
+        { v: 200, c: "Worker organizations that tried to collectively bargain for better pay and working conditions.", a: "Labor Unions" },
+        { v: 300, c: "This 1890 federal law was the first to commit the U.S. government to opposing monopolies.", a: "Sherman Anti-Trust Act" },
+        { v: 400, c: "This 1887 federal law was designed to regulate the railroad industry and its monopolistic practices.", a: "Interstate Commerce Act" },
+        { v: 500, c: "Andrew Carnegie's \"Gospel of Wealth\" promoted this — giving personal wealth to benefit society.", a: "Philanthropy" }
+      ]},
+      { title: "HOW THE WEST WAS WON", clues: [
+        { v: 100, c: "The vast prairie region of the central United States that became the focus of westward expansion.", a: "Great Plains" },
+        { v: 200, c: "This 1862 law gave 160 acres of unsettled land to families willing to live on and farm it.", a: "Homestead Act" },
+        { v: 300, c: "A train route, completed in 1869, that finally linked the eastern and western United States.", a: "Transcontinental Railroad" },
+        { v: 400, c: "Lands designated by the federal government for Native Americans, often poor in resources.", a: "Reservations" },
+        { v: 500, c: "This 1887 act intended to \"help\" Native Americans broke up tribal lands into individual plots, devastating their communities.", a: "Dawes Act" }
+      ]},
+      { title: "CITY LIFE", clues: [
+        { v: 100, c: "The mass movement of people from the American countryside to cities in search of jobs.", a: "Urbanization" },
+        { v: 200, c: "The process of moving to another country to take up permanent residence.", a: "Immigration" },
+        { v: 300, c: "Poor neighborhoods densely populated by people of common language and origin.", a: "Ethnic Ghettos" },
+        { v: 400, c: "Anti-immigrant policies and attitudes favoring current citizens over newcomers.", a: "Nativism" },
+        { v: 500, c: "Mark Twain coined this nickname for the era of rapid growth and corruption from 1870 to 1900.", a: "Gilded Age" }
+      ]},
+      { title: "POWER & POLITICS", clues: [
+        { v: 100, c: "An organization of people in power who supported a larger group in need in exchange for votes.", a: "Political Machine" },
+        { v: 200, c: "Persons who wielded political power and influence over a region or constituency.", a: "Political Bosses" },
+        { v: 300, c: "This corrupt New York political boss led Tammany Hall and was famously exposed by Thomas Nast's cartoons.", a: "Boss Tweed" },
+        { v: 400, c: "Industrialists like Rockefeller and Carnegie were nicknamed these for their ruthless business practices.", a: "Robber Barons" },
+        { v: 500, c: "This 1883 law ended the spoils system by requiring federal jobs to be awarded on merit.", a: "Pendleton Civil Service Act" }
+      ]}
+    ],
+    dailyDoubles: [{c:2,r:3},{c:4,r:3}],
+    finalJeopardy: {
+      category: "INDUSTRIAL TITANS",
+      clue: "This Scottish-born steel magnate authored \"The Gospel of Wealth,\" sold his company to J.P. Morgan in 1901, and donated nearly all his $480 million fortune to libraries and universities.",
+      answer: "Andrew Carnegie"
+    }
+  },
+
+  {
+    id: 2, topic: "Progressive Era & American Empire",
+    subtitle: "The Progressive Era and the American Empire",
+    teks: "TEKS 3A, 3C, 4A, 5A, 9A, 12A, 15D",
+    categories: [
+      { title: "REFORMS & AMENDMENTS", clues: [
+        { v: 100, c: "This 1913 amendment established the federal income tax.", a: "16th Amendment" },
+        { v: 200, c: "This amendment provided for the direct election of U.S. senators by popular vote.", a: "17th Amendment" },
+        { v: 300, c: "This 1920 amendment finally gave American women the right to vote.", a: "19th Amendment" },
+        { v: 400, c: "This 1919 amendment prohibited the sale and consumption of alcohol.", a: "18th Amendment" },
+        { v: 500, c: "This early 20th-century effort to fight government corruption and corporate abuse drove most of these amendments.", a: "Progressive Movement" }
+      ]},
+      { title: "POWER TO THE PEOPLE", clues: [
+        { v: 100, c: "A direct vote in which an entire electorate is asked to vote on a particular proposal.", a: "Referendum" },
+        { v: 200, c: "A procedure by which voters can remove an elected official from office through a direct vote before his or her term has ended.", a: "Recall" },
+        { v: 300, c: "This party was founded by a revolt of farmers in the South and Midwest against the major political parties.", a: "Populist Party" },
+        { v: 400, c: "This three-time presidential candidate gave the \"Cross of Gold\" speech and supported the Populist cause in 1896 and 1900.", a: "William Jennings Bryan" },
+        { v: 500, c: "This effort combined Christian values with social reform, inspiring many Progressives.", a: "Social Gospel Movement" }
+      ]},
+      { title: "SEPARATE & UNEQUAL", clues: [
+        { v: 100, c: "Legal protections and privileges granted to people regardless of race, gender, age, or disability.", a: "Civil Rights" },
+        { v: 200, c: "This 1896 Supreme Court decision required the racial segregation of public facilities under \"separate but equal.\"", a: "Plessy v. Ferguson" },
+        { v: 300, c: "The \"separate but equal\" doctrine fueled these state and local segregation laws across the South.", a: "Jim Crow Laws" },
+        { v: 400, c: "This African American educator founded Tuskegee Institute and urged accommodation in his \"Atlanta Compromise.\"", a: "Booker T. Washington" },
+        { v: 500, c: "This Harvard-educated activist co-founded the NAACP and demanded immediate civil rights, opposing Booker T. Washington.", a: "W.E.B. Du Bois" }
+      ]},
+      { title: "AMERICAN EMPIRE", clues: [
+        { v: 100, c: "The belief that the U.S. needed to expand its control and influence outside its current borders.", a: "Imperialism" },
+        { v: 200, c: "This naval officer's book \"The Influence of Sea Power Upon History\" pushed for expansion of U.S. territories.", a: "Alfred T. Mahan" },
+        { v: 300, c: "The 1898 explosion of this American battleship in Havana Harbor sparked war fever against Spain.", a: "U.S.S. Maine" },
+        { v: 400, c: "This 1898 international conflict gave the U.S. control of Puerto Rico, Guam, and the Philippines.", a: "Spanish-American War" },
+        { v: 500, c: "This man led the overthrow of Hawaii's Queen Liliuokalani, advocated for annexation, and became Hawaii's first governor.", a: "Sanford B. Dole" }
+      ]},
+      { title: "PROGRESSIVE PRESIDENTS", clues: [
+        { v: 100, c: "This president proposed \"Square Deal\" laws that protected consumers and used presidential power to protect the public interest.", a: "Theodore Roosevelt" },
+        { v: 200, c: "This president continued most of Roosevelt's policies as his hand-picked successor.", a: "William Taft" },
+        { v: 300, c: "This Democrat became a leading force in the Progressive Movement when his party won the White House and Congress in 1912.", a: "Woodrow Wilson" },
+        { v: 400, c: "This canal, championed by Theodore Roosevelt, established an efficient trade route between the east and west coasts of the U.S.", a: "Panama Canal" },
+        { v: 500, c: "Wilson's set of progressive economic reforms — nicknamed this — created the Federal Reserve and the Clayton Antitrust Act.", a: "New Freedom" }
+      ]}
+    ],
+    dailyDoubles: [{c:1,r:3},{c:3,r:4}],
+    finalJeopardy: {
+      category: "PRESIDENTIAL DOCTRINE",
+      clue: "This 1904 expansion of the Monroe Doctrine, articulated by Theodore Roosevelt, asserted the U.S.'s right to intervene in Latin American affairs to preserve stability — turning America into \"an international police power.\"",
+      answer: "Roosevelt Corollary"
+    }
+  },
+
+  {
+    id: 3, topic: "World War I",
+    subtitle: "World War I",
+    teks: "TEKS 4A, 4C, 4F, 15D, 19B",
+    categories: [
+      { title: "SPARK & STALEMATE", clues: [
+        { v: 100, c: "U.S. foreign policy at the beginning of WWI — refusing to take sides.", a: "Neutrality" },
+        { v: 200, c: "Political belief that the U.S. should separate itself from foreign affairs.", a: "Isolationism" },
+        { v: 300, c: "Austria-Hungary royal figure whose 1914 assassination by Serbian nationalists ignited the war.", a: "Archduke Franz Ferdinand" },
+        { v: 400, c: "One of the four \"M.A.I.N.\" causes of WWI — this glorification of one's country and ethnic group.", a: "Nationalism" },
+        { v: 500, c: "The 1914-1918 conflict that began with Ferdinand's assassination and ended with the Treaty of Versailles.", a: "World War I" }
+      ]},
+      { title: "WAR AT SEA", clues: [
+        { v: 100, c: "German submarines that hunted Allied shipping in the Atlantic.", a: "U-Boats" },
+        { v: 200, c: "This British ocean liner, sunk by Germany in 1915, killed more than 1,000 — including 128 Americans.", a: "Lusitania" },
+        { v: 300, c: "1916 German agreement to not sink ocean liners without prior warning or providing assistance to passengers.", a: "Sussex Pledge" },
+        { v: 400, c: "Intercepted German plea asking Mexico to join the Central Powers in exchange for former territories like Texas.", a: "Zimmerman Telegram" },
+        { v: 500, c: "U.S. president during WWI whose 1916 campaign slogan had been \"He kept us out of war.\"", a: "Woodrow Wilson" }
+      ]},
+      { title: "OVER THERE", clues: [
+        { v: 100, c: "A new military tactic in WWI where opposing soldiers were \"dug in\" close together facing constant gunfire.", a: "Trench Warfare" },
+        { v: 200, c: "U.S. military force, led by General Pershing, that broke the stalemate against the Germans in Europe.", a: "American Expeditionary Force" },
+        { v: 300, c: "1917 legislation that required millions of American men to register for the draft.", a: "Selective Service Act" },
+        { v: 400, c: "Army sergeant who nearly avoided the draft as a conscientious objector but won the Congressional Medal of Honor for valor.", a: "Alvin York" },
+        { v: 500, c: "General who commanded the AEF in Europe, nicknamed \"Black Jack.\"", a: "John J. Pershing" }
+      ]},
+      { title: "HOME FRONT", clues: [
+        { v: 100, c: "1917 law that criminalized criticism of the war effort.", a: "Espionage Act of 1917" },
+        { v: 200, c: "Supreme Court case that curtailed free speech under the First Amendment during wartime, establishing the \"clear and present danger\" test.", a: "Schenck v. U.S." },
+        { v: 300, c: "1918 law that extended the Espionage Act, making \"disloyal\" speech against the government a crime.", a: "Sedition Act of 1918" },
+        { v: 400, c: "Northward demographic shift of African Americans during WWI seeking factory jobs and escape from Jim Crow.", a: "Great Migration" },
+        { v: 500, c: "Republican U.S. Senator from Massachusetts who led the fight against U.S. membership in the League of Nations.", a: "Henry Cabot Lodge" }
+      ]},
+      { title: "PEACE & AFTERMATH", clues: [
+        { v: 100, c: "Wilson's proposed peace plan to end WWI and prevent future wars.", a: "Wilson's Fourteen Points" },
+        { v: 200, c: "1919 meeting of European and U.S. leaders where the terms of German surrender were negotiated.", a: "Paris Peace Conference" },
+        { v: 300, c: "Agreement that officially ended World War I in 1919, imposing harsh terms on Germany.", a: "Treaty of Versailles" },
+        { v: 400, c: "Money owed to the Allies from Germany for damages caused in WWI — a major source of postwar resentment.", a: "Reparations" },
+        { v: 500, c: "Proposed coalition of countries that would defend each other against aggressors — but the U.S. Senate refused to join.", a: "League of Nations" }
+      ]}
+    ],
+    dailyDoubles: [{c:1,r:3},{c:3,r:3}],
+    finalJeopardy: {
+      category: "LASTING CONSEQUENCES",
+      clue: "Many historians argue that the harsh \"war guilt clause\" and crushing reparations imposed at the Paris Peace Conference fueled German resentment that led to the rise of this dictator and World War II.",
+      answer: "Adolf Hitler"
+    }
+  },
+
+  {
+    id: 4, topic: "The Roaring Twenties",
+    subtitle: "The Roaring Twenties",
+    teks: "TEKS 5A, 6A, 13A, 25B, 27C",
+    categories: [
+      { title: "BOOM TIMES", clues: [
+        { v: 100, c: "Term used to describe the economic growth and cultural change of the 1920s.", a: "Roaring Twenties" },
+        { v: 200, c: "Businessman who focused on mass production of cheaper vehicles by improving worker efficiency.", a: "Henry Ford" },
+        { v: 300, c: "Production model where each worker had a specific job in the process — improving manufacturing efficiency and costs.", a: "Assembly Line" },
+        { v: 400, c: "This corrupt event saw oil-rich government lands in Wyoming leased for personal bribes during Harding's administration.", a: "Teapot Dome Scandal" },
+        { v: 500, c: "American pilot who was the first to fly solo across the Atlantic Ocean.", a: "Charles Lindbergh" }
+      ]},
+      { title: "PROHIBITION & PRESIDENTS", clues: [
+        { v: 100, c: "President who advocated a \"return to normalcy\" of laissez-faire capitalism after World War I.", a: "Warren Harding" },
+        { v: 200, c: "President, self-made millionaire, and proponent of individual potential who symbolized old-fashioned values and pro-business policies.", a: "Calvin Coolidge" },
+        { v: 300, c: "Belief in the ideals of equal opportunity, free education, and a will to succeed — embraced by Herbert Hoover.", a: "Rugged Individualism" },
+        { v: 400, c: "Term for the 18th Amendment, outlawing alcoholic beverages in the United States.", a: "Prohibition" },
+        { v: 500, c: "This 1933 amendment repealed Prohibition.", a: "21st Amendment" }
+      ]},
+      { title: "NEW WOMEN, NEW VOICES", clues: [
+        { v: 100, c: "This amendment gave women the right to vote in 1920.", a: "19th Amendment" },
+        { v: 200, c: "Popular fashion in the 1920s that highlighted women's body figures.", a: "Flapper" },
+        { v: 300, c: "Cultural explosion of African American literature, art, and music in 1920s New York.", a: "Harlem Renaissance" },
+        { v: 400, c: "Popular Harlem Renaissance poet and writer who drew on his experience growing up as an African American child in Missouri.", a: "Langston Hughes" },
+        { v: 500, c: "Area of New York City that popularized the mass publication of music.", a: "Tin Pan Alley" }
+      ]},
+      { title: "MIGRATIONS & TENSIONS", clues: [
+        { v: 100, c: "Movement of millions of African Americans from the rural South to the urban North and Midwest.", a: "Great Migration" },
+        { v: 200, c: "Fear that an underground communist revolution would take place in the United States; resulted in the Palmer Raids.", a: "Red Scare" },
+        { v: 300, c: "Multiple laws passed in the 1920s that placed quotas and literacy tests on immigration.", a: "Immigration Acts" },
+        { v: 400, c: "Inspired racial pride among the African American community and called for a Back-to-Africa Movement.", a: "Marcus Garvey" },
+        { v: 500, c: "Pseudo-science that justified marriage and sterilization laws to remove \"unwanted\" genes.", a: "Eugenics" }
+      ]},
+      { title: "SCIENCE vs. TRADITION", clues: [
+        { v: 100, c: "Applied natural selection to society, causing many to believe in racial superiority.", a: "Social Darwinism" },
+        { v: 200, c: "Tennessee trial where Clarence Darrow defended a teacher for illegally teaching evolution and William Jennings Bryan argued for the prosecution.", a: "Scopes Trial" },
+        { v: 300, c: "President during the onset of the Great Depression, often criticized for his inaction.", a: "Herbert Hoover" },
+        { v: 400, c: "This crime boss became the face of Prohibition-era organized crime in Chicago.", a: "Al Capone" },
+        { v: 500, c: "Two Italian immigrant anarchists executed in 1927 — controversial because of nativist anti-immigrant prejudice.", a: "Sacco and Vanzetti" }
+      ]}
+    ],
+    dailyDoubles: [{c:0,r:3},{c:3,r:3}],
+    finalJeopardy: {
+      category: "ENDURING IMPACT",
+      clue: "Although the \"Roaring Twenties\" was an era of prosperity, the speculation, easy credit, and uneven distribution of wealth set the stage for this October 1929 event.",
+      answer: "Stock Market Crash (Black Tuesday)"
+    }
+  },
+
+  {
+    id: 5, topic: "Great Depression & New Deal",
+    subtitle: "The Great Depression and the New Deal",
+    teks: "TEKS 12A, 16B, 16C, 19A, 19B, 20B",
+    categories: [
+      { title: "CRASH & CONSEQUENCE", clues: [
+        { v: 100, c: "Term given to the stock market crash on October 29, 1929.", a: "Black Tuesday" },
+        { v: 200, c: "Severe economic downturn that began in 1929 and lasted nearly a decade.", a: "Great Depression" },
+        { v: 300, c: "Located on Wall Street, it is the largest institution for buying and selling stocks.", a: "New York Stock Market" },
+        { v: 400, c: "Act of buying stocks on potential value, not actual value — a major cause of the Crash.", a: "Speculation" },
+        { v: 500, c: "Devastating drought coupled with overfarming of land in the Great Plains.", a: "Dust Bowl" }
+      ]},
+      { title: "HOOVER YEARS", clues: [
+        { v: 100, c: "President during the onset of the Great Depression, often criticized for his inaction.", a: "Herbert Hoover" },
+        { v: 200, c: "Central banking system that controls the flow of money into and out of the federal government.", a: "Federal Reserve" },
+        { v: 300, c: "Economic policy that directly ties the value of currency to gold reserves.", a: "Gold Standard" },
+        { v: 400, c: "Government deportation of nearly a half-million Mexican immigrants during the Depression.", a: "Mexican Repatriation Act" },
+        { v: 500, c: "Thousands of unemployed WWI veterans who marched on Washington in 1932 demanding early payment of their bonuses.", a: "Bonus Army" }
+      ]},
+      { title: "A NEW DEAL", clues: [
+        { v: 100, c: "President who advocated for direct government action to help the U.S. recover from the Great Depression.", a: "Franklin D. Roosevelt" },
+        { v: 200, c: "FDR's plan of relief, recovery, and reform during the Great Depression.", a: "New Deal" },
+        { v: 300, c: "Conversational radio addresses by FDR during the Great Depression to help restore public confidence.", a: "Fireside Chats" },
+        { v: 400, c: "FDR's order closing all the nation's banks until government inspectors found them financially sound.", a: "Bank Holiday" },
+        { v: 500, c: "Ability to create operational policy solely on the authority of the President.", a: "Executive Order" }
+      ]},
+      { title: "ALPHABET SOUP", clues: [
+        { v: 100, c: "New Deal program that insured the value of personal bank accounts.", a: "FDIC" },
+        { v: 200, c: "New Deal program that created a pension and insurance system for workers.", a: "Social Security" },
+        { v: 300, c: "Gave jobs to young men, such as planting trees and cleaning up forests; workers lived in camps with free food.", a: "Civilian Conservation Corps" },
+        { v: 400, c: "This New Deal jobs program built bridges, roads, and schools, putting 8.5 million Americans to work.", a: "Works Progress Administration (WPA)" },
+        { v: 500, c: "This New Deal authority brought electricity to one of the poorest regions of the country.", a: "Tennessee Valley Authority (TVA)" }
+      ]},
+      { title: "OPPOSITION & ICONS", clues: [
+        { v: 100, c: "National figure who inspired women to hold their families together during the Great Depression.", a: "Eleanor Roosevelt" },
+        { v: 200, c: "Supreme Court case that ruled against the President's ability to exercise power not granted to him in the Constitution.", a: "Schechter v. U.S." },
+        { v: 300, c: "President Roosevelt's attempt to replace all Supreme Court Justices over 70½ years old.", a: "Court-Packing Scheme" },
+        { v: 400, c: "This Louisiana Senator proposed his \"Share Our Wealth\" plan as a more radical alternative to the New Deal.", a: "Huey Long" },
+        { v: 500, c: "Famous Depression-era novel by John Steinbeck that followed the Joad family from the Dust Bowl to California.", a: "The Grapes of Wrath" }
+      ]}
+    ],
+    dailyDoubles: [{c:0,r:3},{c:3,r:3}],
+    finalJeopardy: {
+      category: "ENDURING WORDS",
+      clue: "In his 1933 inaugural address, FDR famously declared this — calming a nation gripped by panic over bank runs and unemployment.",
+      answer: "\"The only thing we have to fear is fear itself\""
+    }
+  },
+
+  {
+    id: 6, topic: "World War II",
+    subtitle: "World War II",
+    teks: "TEKS 7A, 7D, 7G, 17A, 19B",
+    categories: [
+      { title: "ROAD TO WAR", clues: [
+        { v: 100, c: "Belief that the U.S. should avoid conflict in Europe.", a: "Isolationism" },
+        { v: 200, c: "Laws passed by Congress prior to U.S. entry into WWII to prevent Americans from traveling on the ships of nations at war.", a: "Neutrality Acts" },
+        { v: 300, c: "Policy of allowing Germany small concessions in an attempt to avoid war.", a: "Appeasement" },
+        { v: 400, c: "Allowed the sending of supplies and materials to any country \"the President deems vital to the defense of the U.S.\"", a: "Lend-Lease Act" },
+        { v: 500, c: "Forced the U.S. to enter World War II.", a: "Attack on Pearl Harbor" }
+      ]},
+      { title: "DICTATORS & IDEOLOGY", clues: [
+        { v: 100, c: "Leader of Nazi Germany.", a: "Adolf Hitler" },
+        { v: 200, c: "Fascist leader of Italy.", a: "Benito Mussolini" },
+        { v: 300, c: "Oppressive ruling government of Germany under Adolf Hitler.", a: "Nazi Party" },
+        { v: 400, c: "German military tactic of advancement combining rapid speed and overwhelming force.", a: "Blitzkrieg" },
+        { v: 500, c: "Term given to the murder of millions of Jews, elderly, and the disabled by the Nazis.", a: "Holocaust" }
+      ]},
+      { title: "GENERALS & BATTLES", clues: [
+        { v: 100, c: "American general who commanded the invasion of German-held France.", a: "Dwight Eisenhower" },
+        { v: 200, c: "U.S. commander who invaded North Africa and Italy, freeing them from Axis control.", a: "George Patton" },
+        { v: 300, c: "Term given to the Allied assault on German forces in France in June 1944.", a: "D-Day" },
+        { v: 400, c: "Forcible movement of American prisoners in the Philippines by the Japanese, resulting in the deaths of 5,000 soldiers.", a: "Bataan Death March" },
+        { v: 500, c: "Squadron of African American pilots known for their courage and skill.", a: "Tuskegee Airmen" }
+      ]},
+      { title: "HOME FRONT", clues: [
+        { v: 100, c: "Limits placed on public food supplies during World War II.", a: "Rations" },
+        { v: 200, c: "Provided home-grown sources of food during the war.", a: "Victory Gardens" },
+        { v: 300, c: "Provided funding for much of the war expenses incurred by the U.S. government.", a: "War Bonds" },
+        { v: 400, c: "Presidential directive to place Japanese Americans in internment camps.", a: "Executive Order 9066" },
+        { v: 500, c: "Supreme Court decision that allowed for limited constitutional liberties during wartime — upholding Japanese internment.", a: "Korematsu v. U.S." }
+      ]},
+      { title: "ENDING THE WAR", clues: [
+        { v: 100, c: "President who made the decision to use the atomic bomb.", a: "Harry Truman" },
+        { v: 200, c: "New weapon that caused the surrender of the Japanese.", a: "Atomic Bomb" },
+        { v: 300, c: "Locations of inhumane containment of Jews by the Nazis.", a: "Concentration Camps" },
+        { v: 400, c: "Series of court cases against Nazis for their role in mass genocide.", a: "Nuremberg Trials" },
+        { v: 500, c: "Volunteer American pilots who assisted the British in defending supply routes to China against Japanese attack.", a: "Flying Tigers" }
+      ]}
+    ],
+    dailyDoubles: [{c:1,r:3},{c:4,r:4}],
+    finalJeopardy: {
+      category: "CHANGING THE WORLD",
+      clue: "Following Japan's surrender in 1945, the United States emerged from WWII as one of two global superpowers — setting up a four-decade ideological standoff with this nation.",
+      answer: "Soviet Union (USSR)"
+    }
+  },
+
+  {
+    id: 7, topic: "Cold War & Civil Rights",
+    subtitle: "The Cold War and Civil Rights",
+    teks: "TEKS 8A, 8C, 9A, 9F, 9H, 17B, 21A, 23A",
+    categories: [
+      { title: "SUPERPOWER STANDOFF", clues: [
+        { v: 100, c: "45-year-long conflict with no direct fighting between the Soviet Union and the United States.", a: "Cold War" },
+        { v: 200, c: "Foreign policy aimed at keeping communism from spreading worldwide.", a: "Containment" },
+        { v: 300, c: "Established the foreign policy of the containment of communism.", a: "Truman Doctrine" },
+        { v: 400, c: "Provided economic aid to Western European countries after World War II.", a: "Marshall Plan" },
+        { v: 500, c: "Name given to the Eastern European countries under the Warsaw Pact.", a: "Iron Curtain" }
+      ]},
+      { title: "HOT SPOTS", clues: [
+        { v: 100, c: "Communist Chinese leader who came to power in 1949 after the defeat of the Nationalist government.", a: "Mao Zedong" },
+        { v: 200, c: "Regarded as a \"proxy war\" in Asia between the Soviet-backed North and the American-backed South.", a: "Korean War" },
+        { v: 300, c: "U.S. general who led U.S. forces in Korea.", a: "Douglas MacArthur" },
+        { v: 400, c: "Elaborate operation that provided supplies to the former capital of Germany.", a: "Berlin Airlift" },
+        { v: 500, c: "Alliance of anti-communist countries based on the concept of collective security.", a: "NATO" }
+      ]},
+      { title: "RED SCARE 2.0", clues: [
+        { v: 100, c: "Nationwide panic regarding the fear of communism in America.", a: "Red Scare" },
+        { v: 200, c: "U.S. Senator who conducted hearings in congressional committees against suspected communists.", a: "Joseph McCarthy" },
+        { v: 300, c: "Revealed the most elaborate and damaging event of espionage in the U.S.", a: "Rosenberg Trials" },
+        { v: 400, c: "Intergovernmental organization established after WWII with the purpose of maintaining worldwide peace, security, and human rights.", a: "United Nations" },
+        { v: 500, c: "Dramatic increase in the U.S. population during the economic growth of the 1950s.", a: "Baby Boom" }
+      ]},
+      { title: "LANDMARK CASES & LAWS", clues: [
+        { v: 100, c: "Supreme Court ruling that ordered the desegregation of public education.", a: "Brown v. Board of Education" },
+        { v: 200, c: "NAACP attorney who argued for Brown and later became the first African American on the Supreme Court.", a: "Thurgood Marshall" },
+        { v: 300, c: "Eisenhower's attempt to increase African American voting in the South.", a: "Civil Rights Act of 1957" },
+        { v: 400, c: "Prohibited discrimination based on color, race, religion, or ethnic origin in hotels, restaurants, and places of employment.", a: "Civil Rights Act of 1964" },
+        { v: 500, c: "Eliminated poll taxes and literacy tests for voters.", a: "Voting Rights Act of 1965" }
+      ]},
+      { title: "THE MOVEMENT", clues: [
+        { v: 100, c: "Recognized leader of the Civil Rights Movement of the 1950s and early 1960s.", a: "Martin Luther King, Jr." },
+        { v: 200, c: "Martin L. King, Jr.'s tactic of drawing attention to civil rights issues by peacefully breaking unjust laws.", a: "Civil Disobedience" },
+        { v: 300, c: "Intentional action of increasing minority representation within an organization.", a: "Affirmative Action" },
+        { v: 400, c: "This 1955 protest, sparked by Rosa Parks's arrest, lasted 381 days and brought MLK to national prominence.", a: "Montgomery Bus Boycott" },
+        { v: 500, c: "This 1963 march on Washington featured MLK's \"I Have a Dream\" speech delivered to 250,000 people.", a: "March on Washington" }
+      ]}
+    ],
+    dailyDoubles: [{c:1,r:3},{c:4,r:3}],
+    finalJeopardy: {
+      category: "WORLD-CHANGING MOMENTS",
+      clue: "This 1962 13-day standoff over Soviet missiles in Cuba brought the U.S. and U.S.S.R. closer to nuclear war than at any other point in the Cold War.",
+      answer: "Cuban Missile Crisis"
+    }
+  },
+
+  {
+    id: 8, topic: "Protest & Change",
+    subtitle: "Protest and Change",
+    teks: "TEKS 6A, 8A, 8D, 8F, 19B, 21A, 23A, 25B",
+    categories: [
+      { title: "COLD WAR HEATS UP", clues: [
+        { v: 100, c: "Cuban leader who organized a revolution and created a new communist government.", a: "Fidel Castro" },
+        { v: 200, c: "American-funded offensive that attempted to overthrow the Cuban communist government.", a: "Bay of Pigs Invasion" },
+        { v: 300, c: "Incident that occurred when the Soviet Union placed nuclear weapons close to the United States.", a: "Cuban Missile Crisis" },
+        { v: 400, c: "Resulted in a technology competition between the Soviet Union and the United States.", a: "Space Race" },
+        { v: 500, c: "Belief that if South Vietnam fell to communism, neighboring Southeast Asian countries would do the same.", a: "Domino Theory" }
+      ]},
+      { title: "VIETNAM", clues: [
+        { v: 100, c: "North Vietnamese communist leader who fought for the reunification of Vietnam.", a: "Ho Chi Minh" },
+        { v: 200, c: "Viewed as a \"proxy war\" between the Soviet Union and the United States.", a: "Vietnam War" },
+        { v: 300, c: "Major North Vietnamese military offensive that turned U.S. public opinion against the war.", a: "Tet Offensive" },
+        { v: 400, c: "Describes the loss of faith in the U.S. government by the American people during the Vietnam War.", a: "Credibility Gap" },
+        { v: 500, c: "Marked the end of the Vietnam War.", a: "Fall of Saigon" }
+      ]},
+      { title: "GREAT SOCIETY & POLITICS", clues: [
+        { v: 100, c: "Became president after the assassination of John F. Kennedy.", a: "Lyndon B. Johnson" },
+        { v: 200, c: "Name given to President Johnson's social legislation agenda.", a: "Great Society" },
+        { v: 300, c: "Lowered the voting age from 21 to 18.", a: "26th Amendment" },
+        { v: 400, c: "Term given to the \"perceived\" supporters of the U.S. role in the Vietnam War.", a: "Silent Majority" },
+        { v: 500, c: "Rebellious literary movement against the social conformity of the 1950s.", a: "Beat Generation" }
+      ]},
+      { title: "WOMEN & MEXICAN AMERICANS", clues: [
+        { v: 100, c: "Mexican American leader who organized farm workers using non-violent methods.", a: "Cesar Chavez" },
+        { v: 200, c: "Mexican American effort to protect farm workers' voting and political rights.", a: "Chicano Movement" },
+        { v: 300, c: "Decision that required fair representation of Mexican Americans on court juries.", a: "Hernandez v. Texas" },
+        { v: 400, c: "Ruling that required single-member voting districts for fair representation.", a: "White v. Regester" },
+        { v: 500, c: "Federal action that required equal opportunities for boys and girls in high school and college education.", a: "Title IX" }
+      ]},
+      { title: "VOICES & MOVEMENTS", clues: [
+        { v: 100, c: "Promoted the belief that women were as capable as men in the workplace.", a: "Betty Friedan" },
+        { v: 200, c: "Campaign for redefining the role and rights of women in American society.", a: "Feminist Movement" },
+        { v: 300, c: "African American Muslim leader who believed violence should be met with violence.", a: "Malcolm X" },
+        { v: 400, c: "Group that demanded reparations be given to the African American community for past oppression.", a: "Black Panthers" },
+        { v: 500, c: "Supreme Court decision that supported a parent's right to freedom of religion over the state's interest in educating its children.", a: "Wisconsin v. Yoder" }
+      ]}
+    ],
+    dailyDoubles: [{c:1,r:3},{c:3,r:3}],
+    finalJeopardy: {
+      category: "ENDURING IMAGES",
+      clue: "This 1969 American achievement, watched by an estimated 600 million people worldwide, fulfilled JFK's promise made before Congress in 1961.",
+      answer: "Apollo 11 Moon Landing"
+    }
+  },
+
+  {
+    id: 9, topic: "Crisis & Recovery",
+    subtitle: "Crisis and Recovery",
+    teks: "TEKS 10D, 11A, 13A, 21A, 23A, 25B",
+    categories: [
+      { title: "NIXON YEARS", clues: [
+        { v: 100, c: "Cover-up in the Nixon administration following the break-in at Democratic Party headquarters.", a: "Watergate Scandal" },
+        { v: 200, c: "President who ordered the withdrawal of U.S. troops from Vietnam.", a: "Richard Nixon" },
+        { v: 300, c: "Court decision that protected students' free speech in schools provided it is not disruptive.", a: "Tinker v. Des Moines" },
+        { v: 400, c: "Arab oil-producing countries intentionally refused to sell oil to the U.S. for its support of Israel in 1973.", a: "OPEC Embargo" },
+        { v: 500, c: "The only president in U.S. history not to have been elected to either the Vice Presidency or Presidency.", a: "Gerald Ford" }
+      ]},
+      { title: "CARTER & THE REGION", clues: [
+        { v: 100, c: "Peace agreement between Israel and Egypt facilitated by President Carter.", a: "Camp David Accords" },
+        { v: 200, c: "Seizing of the U.S. embassy in Tehran by Iranian extremists following the takeover by Ayatollah Khomeini.", a: "Iran Hostage Crisis" },
+        { v: 300, c: "President who negotiated the release of U.S. embassy officials held in Tehran.", a: "Jimmy Carter" },
+        { v: 400, c: "Term given to the urban, industrial Midwest region that lost manufacturing jobs in the 1970s and 80s.", a: "Rust Belt" },
+        { v: 500, c: "Term given to the Southern and Great Plains regions of the United States that gained jobs and population.", a: "Sun Belt" }
+      ]},
+      { title: "REAGAN REVOLUTION", clues: [
+        { v: 100, c: "President who proposed the Strategic Defense Initiative to prevent a Soviet nuclear attack.", a: "Ronald Reagan" },
+        { v: 200, c: "Policy of not just containing communism, but rolling it back.", a: "Reagan Doctrine" },
+        { v: 300, c: "Cover-up in the Reagan administration of a secret deal to sell arms to Iran and use the profits to support anti-communist rebels.", a: "Iran-Contra Affair" },
+        { v: 400, c: "Reagan's 1987 demand at this Cold War symbol — \"Tear down this wall!\" — preceded its 1989 fall.", a: "Berlin Wall" },
+        { v: 500, c: "Reagan's economic policy combining tax cuts and deregulation, nicknamed this.", a: "Reaganomics" }
+      ]},
+      { title: "BUSH & CLINTON", clues: [
+        { v: 100, c: "President who authorized the use of force against Saddam Hussein in 1990.", a: "George H.W. Bush" },
+        { v: 200, c: "Conflict between Iraq and an alliance of countries triggered by Iraq's invasion of Kuwait.", a: "Persian Gulf War" },
+        { v: 300, c: "President who signed NAFTA into law.", a: "Bill Clinton" },
+        { v: 400, c: "Conflict in which U.S. intervention was required to end \"ethnic cleansing\" in Bosnia and Kosovo.", a: "Balkans Crisis" },
+        { v: 500, c: "1998 House action against Bill Clinton — only the second presidential impeachment in U.S. history.", a: "Impeachment" }
+      ]},
+      { title: "GLOBAL TRADE & TECH", clues: [
+        { v: 100, c: "Agreement between Canada, the U.S., and Mexico to phase out tariffs between the countries.", a: "NAFTA" },
+        { v: 200, c: "International organization established in 1947 to set rules and regulate global trade.", a: "GATT" },
+        { v: 300, c: "1995 organization that replaced GATT with broader power to settle trade disputes.", a: "World Trade Organization (WTO)" },
+        { v: 400, c: "This bloc of European nations adopted a common currency, the Euro, beginning in 1999.", a: "European Union" },
+        { v: 500, c: "This new global communication network became commercially widespread in the 1990s.", a: "Internet" }
+      ]}
+    ],
+    dailyDoubles: [{c:0,r:3},{c:3,r:3}],
+    finalJeopardy: {
+      category: "COLD WAR'S END",
+      clue: "This 1991 event — the dissolution of America's Cold War rival — ended the 45-year ideological standoff and left the U.S. as the world's sole superpower.",
+      answer: "Collapse of the Soviet Union"
+    }
+  },
+
+  {
+    id: 10, topic: "21st Century America",
+    subtitle: "The United States in the 21st Century",
+    teks: "TEKS 11A, 12A, 19B, 20B, 26C, 27A, 27C, 28A",
+    categories: [
+      { title: "ELECTION 2000 & BUSH ERA", clues: [
+        { v: 100, c: "Vice President under Bill Clinton; lost the 2000 Presidential Election although winning the popular vote.", a: "Al Gore" },
+        { v: 200, c: "Won the 2000 Presidential Election by less than a 1,000-vote margin in Florida.", a: "George W. Bush" },
+        { v: 300, c: "An election decided by the Electoral College vote despite a difference in the popular vote.", a: "Presidential Election of 2000" },
+        { v: 400, c: "This 2000 Supreme Court decision halted the Florida recount, effectively deciding the election.", a: "Bush v. Gore" },
+        { v: 500, c: "Natural disaster that caused extensive loss of life and property in New Orleans in 2005.", a: "Hurricane Katrina" }
+      ]},
+      { title: "9/11 & RESPONSE", clues: [
+        { v: 100, c: "The worst occurrence of terrorism in U.S. history, resulting in nearly 3,000 deaths.", a: "September 11, 2001" },
+        { v: 200, c: "Fundamentalist Islamic organization that conducted terrorist acts on the United States.", a: "Al-Qaeda" },
+        { v: 300, c: "Leader of Al-Qaeda who planned the terrorist attacks on the U.S. in 2001.", a: "Osama bin Laden" },
+        { v: 400, c: "Term used to describe the military actions against suspected terrorists and the countries that harbor them.", a: "War on Terror" },
+        { v: 500, c: "Government agency responsible for overseeing all domestic law enforcement, created after 9/11.", a: "Department of Homeland Security" }
+      ]},
+      { title: "SECURITY & LIBERTY", clues: [
+        { v: 100, c: "2001 legislation that expanded the authority of law enforcement and intelligence agencies; viewed by some as a threat to civil liberties.", a: "USA PATRIOT Act" },
+        { v: 200, c: "This 2003 conflict toppled Saddam Hussein after claims of weapons of mass destruction were not substantiated.", a: "Iraq War" },
+        { v: 300, c: "This 2011 Navy SEAL raid in Pakistan ended a nearly decade-long manhunt that began on 9/11.", a: "Killing of Osama bin Laden" },
+        { v: 400, c: "Detention center in Cuba that held suspected terrorists captured in the War on Terror.", a: "Guantanamo Bay" },
+        { v: 500, c: "Government agency responsible for the management and regulation of natural resources.", a: "Environmental Protection Agency" }
+      ]},
+      { title: "GREAT RECESSION & OBAMA", clues: [
+        { v: 100, c: "Created by an over-lending of mortgages on poor credit, which led to a dramatic number of home foreclosures.", a: "Financial Crisis of 2008" },
+        { v: 200, c: "First African American President of the United States.", a: "Barack Obama" },
+        { v: 300, c: "Economic stimulus package to give financial relief to the struggling U.S. economy in 2009.", a: "American Recovery and Reinvestment Act" },
+        { v: 400, c: "This 2010 health care reform law, nicknamed \"Obamacare,\" expanded coverage to millions.", a: "Affordable Care Act" },
+        { v: 500, c: "This 2015 Supreme Court decision legalized same-sex marriage nationwide.", a: "Obergefell v. Hodges" }
+      ]},
+      { title: "GLOBAL & TECH ECONOMY", clues: [
+        { v: 100, c: "Term used to describe the availability of goods and services from anywhere in the world due to rapid communication and transportation.", a: "Global Economy" },
+        { v: 200, c: "Inventory management system that eliminates the need for large inventory stockpiles and increases productivity.", a: "J-I-T Production" },
+        { v: 300, c: "Automated machinery that increases speed, quality control, and efficiency during the production of goods.", a: "Robotics" },
+        { v: 400, c: "The use of data to determine the level of efficiency in manufacturing and production.", a: "Time-Study Analysis" },
+        { v: 500, c: "This pioneering tech company changed mobile computing with the launch of the iPhone in 2007.", a: "Apple" }
+      ]}
+    ],
+    dailyDoubles: [{c:1,r:3},{c:3,r:3}],
+    finalJeopardy: {
+      category: "NEW CENTURY",
+      clue: "Symbolized by the smartphone, social media, and worldwide e-commerce, this technology became fully mainstream in American life during the 2000s — fundamentally reshaping how people work, shop, and communicate.",
+      answer: "The Internet"
+    }
+  }
+];
+
+/* ---------- GAME STATE ---------- */
+let state = {
+  dayIndex: 0,
+  teams: [],
+  used: [],
+  currentClue: null,
+  currentDD: null,
+  finalWagers: {},
+  finalAwarded: {}
+};
+
+/* ---------- HELPERS ---------- */
+const $ = (id) => document.getElementById(id);
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  $(id).classList.add('active');
+}
+
+/* ---------- DAY PICKER ---------- */
+function renderDayPicker() {
+  const grid = $('dayGrid');
+  grid.innerHTML = '';
+  DAYS.forEach((day, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'day-card';
+    btn.innerHTML = `
+      <div class="day-num">DAY ${day.id}</div>
+      <div class="day-topic">${day.topic}</div>
+      <div class="day-teks">${day.teks}</div>
+    `;
+    btn.addEventListener('click', () => openTeamSetup(i));
+    grid.appendChild(btn);
+  });
+}
+
+/* ---------- TEAM SETUP ---------- */
+function openTeamSetup(dayIdx) {
+  state.dayIndex = dayIdx;
+  const day = DAYS[dayIdx];
+  $('teamSetupTitle').textContent = `Day ${day.id}: ${day.topic}`;
+  $('teamSetupSubtitle').textContent = `${day.subtitle} — ${day.teks}`;
+  // Default 3 teams
+  setTeamCount(3);
+  showScreen('teamSetup');
+}
+
+function setTeamCount(n) {
+  document.querySelectorAll('.team-count-row button').forEach(b => {
+    b.classList.toggle('selected', parseInt(b.dataset.count) === n);
+  });
+  const grid = $('teamNameGrid');
+  grid.innerHTML = '';
+  for (let i = 0; i < n; i++) {
+    const inp = document.createElement('input');
+    inp.type = 'text';
+    inp.placeholder = `Team ${i + 1} name`;
+    inp.value = `Team ${i + 1}`;
+    inp.dataset.idx = i;
+    grid.appendChild(inp);
+  }
+}
+
+document.querySelectorAll('.team-count-row button').forEach(b => {
+  b.addEventListener('click', () => setTeamCount(parseInt(b.dataset.count)));
+});
+
+$('setupBackBtn').addEventListener('click', () => showScreen('dayPicker'));
+
+$('startGameBtn').addEventListener('click', () => {
+  const inputs = document.querySelectorAll('#teamNameGrid input');
+  state.teams = [];
+  inputs.forEach((inp, i) => {
+    state.teams.push({ name: inp.value.trim() || `Team ${i + 1}`, score: 0 });
+  });
+  startGame();
+});
+
+/* ---------- BOARD ---------- */
+function startGame() {
+  const day = DAYS[state.dayIndex];
+  state.used = day.categories.map(cat => cat.clues.map(() => false));
+  renderBoard();
+  renderScoreboard();
+  showScreen('board');
+}
+
+function renderBoard() {
+  const day = DAYS[state.dayIndex];
+  $('boardTitle').textContent = `Day ${day.id}: ${day.topic} — ${day.teks}`;
+  const grid = $('boardGrid');
+  grid.innerHTML = '';
+  // Category headers (row 0)
+  day.categories.forEach(cat => {
+    const h = document.createElement('div');
+    h.className = 'cat-header';
+    h.textContent = cat.title;
+    grid.appendChild(h);
+  });
+  // Cells (rows 1-5)
+  for (let r = 0; r < 5; r++) {
+    for (let c = 0; c < 5; c++) {
+      const clue = day.categories[c].clues[r];
+      const cell = document.createElement('div');
+      cell.className = 'cell';
+      cell.textContent = `$${clue.v}`;
+      if (state.used[c][r]) cell.classList.add('used');
+      cell.addEventListener('click', () => {
+        if (state.used[c][r]) return;
+        openClue(c, r);
+      });
+      grid.appendChild(cell);
+    }
+  }
+}
+
+function renderScoreboard() {
+  const sb = $('scoreboard');
+  sb.innerHTML = '';
+  state.teams.forEach((team, i) => {
+    const card = document.createElement('div');
+    card.className = 'team-score';
+    card.innerHTML = `
+      <div class="name">${team.name}</div>
+      <div class="score">$${team.score}</div>
+    `;
+    sb.appendChild(card);
+  });
+}
+
+$('finalJeopardyBtn').addEventListener('click', startFinalJeopardy);
+$('printKeyBtn').addEventListener('click', printAnswerKey);
+$('resetGameBtn').addEventListener('click', () => {
+  if (confirm('Reset all scores and unmark all cells?')) {
+    state.teams.forEach(t => t.score = 0);
+    const day = DAYS[state.dayIndex];
+    state.used = day.categories.map(cat => cat.clues.map(() => false));
+    renderBoard();
+    renderScoreboard();
+  }
+});
+$('backToPickerBtn').addEventListener('click', () => showScreen('dayPicker'));
+
+/* ---------- CLUE FLOW ---------- */
+function openClue(c, r) {
+  const day = DAYS[state.dayIndex];
+  const clue = day.categories[c].clues[r];
+  const isDD = day.dailyDoubles.some(dd => dd.c === c && dd.r === r);
+  state.currentClue = { c, r, clue, category: day.categories[c].title, isDD };
+
+  if (isDD) {
+    openDailyDouble();
+  } else {
+    showClueScreen(clue.v);
+  }
+}
+
+function showClueScreen(value) {
+  const { clue, category } = state.currentClue;
+  $('clueMeta').textContent = `${category} — $${value}`;
+  $('clueText').textContent = clue.c;
+  $('answerText').textContent = clue.a;
+  $('answerText').classList.remove('shown');
+  $('showAnswerBtn').style.display = 'inline-block';
+  renderTeamScoreButtons(value);
+  showScreen('clueScreen');
+}
+
+$('showAnswerBtn').addEventListener('click', () => {
+  $('answerText').classList.add('shown');
+  $('showAnswerBtn').style.display = 'none';
+});
+
+$('backToBoardBtn').addEventListener('click', () => {
+  if (state.currentClue) {
+    state.used[state.currentClue.c][state.currentClue.r] = true;
+  }
+  state.currentClue = null;
+  renderBoard();
+  renderScoreboard();
+  showScreen('board');
+});
+
+function renderTeamScoreButtons(value) {
+  const wrap = $('teamScoreButtons');
+  wrap.innerHTML = '';
+  state.teams.forEach((team, i) => {
+    const b = document.createElement('div');
+    b.className = 'team-btn';
+    b.innerHTML = `
+      <div class="label">${team.name}</div>
+      <div style="font-size:0.85rem; opacity:0.8;">$${team.score}</div>
+      <div class="actions">
+        <span data-team="${i}" data-delta="${value}">+$${value}</span>
+        <span class="wrong" data-team="${i}" data-delta="${-value}">-$${value}</span>
+      </div>
+    `;
+    wrap.appendChild(b);
+  });
+  wrap.querySelectorAll('span').forEach(s => {
+    s.addEventListener('click', () => {
+      const idx = parseInt(s.dataset.team);
+      const delta = parseInt(s.dataset.delta);
+      state.teams[idx].score += delta;
+      renderTeamScoreButtons(value);
+    });
+  });
+}
+
+/* ---------- DAILY DOUBLE ---------- */
+function openDailyDouble() {
+  const sel = $('ddTeam');
+  sel.innerHTML = '';
+  state.teams.forEach((t, i) => {
+    const o = document.createElement('option');
+    o.value = i; o.textContent = `${t.name} ($${t.score})`;
+    sel.appendChild(o);
+  });
+  $('ddMeta').textContent = `${state.currentClue.category}`;
+  updateDDMaxWager();
+  $('ddWager').value = '';
+  showScreen('ddScreen');
+}
+
+function updateDDMaxWager() {
+  const idx = parseInt($('ddTeam').value || 0);
+  const team = state.teams[idx];
+  // True Daily Double rules: wager up to current score OR max value on board ($500)
+  const max = Math.max(team.score, 500);
+  $('ddMaxWager').textContent = `(max wager: $${max})`;
+}
+$('ddTeam').addEventListener('change', updateDDMaxWager);
+
+$('ddRevealBtn').addEventListener('click', () => {
+  const wager = parseInt($('ddWager').value);
+  const idx = parseInt($('ddTeam').value);
+  if (isNaN(wager) || wager < 0) { alert('Enter a valid wager.'); return; }
+  state.currentDD = { teamIdx: idx, wager };
+  showClueScreen(wager);
+  // Override: only allow scoring on the wagering team
+  setTimeout(() => {
+    const wrap = $('teamScoreButtons');
+    wrap.innerHTML = '';
+    const team = state.teams[idx];
+    const b = document.createElement('div');
+    b.className = 'team-btn';
+    b.innerHTML = `
+      <div class="label">${team.name} (DD wager $${wager})</div>
+      <div style="font-size:0.85rem; opacity:0.8;">Current: $${team.score}</div>
+      <div class="actions">
+        <span data-delta="${wager}">+$${wager}</span>
+        <span class="wrong" data-delta="${-wager}">-$${wager}</span>
+      </div>
+    `;
+    wrap.appendChild(b);
+    wrap.querySelectorAll('span').forEach(s => {
+      s.addEventListener('click', () => {
+        state.teams[idx].score += parseInt(s.dataset.delta);
+        // Re-render with score updated
+        b.querySelector('div:nth-child(2)').textContent = `Current: $${state.teams[idx].score}`;
+        s.style.opacity = 0.5;
+        s.style.pointerEvents = 'none';
+      });
+    });
+  }, 50);
+});
+
+$('ddCancelBtn').addEventListener('click', () => {
+  state.currentClue = null;
+  showScreen('board');
+});
+
+/* ---------- FINAL JEOPARDY ---------- */
+function startFinalJeopardy() {
+  const day = DAYS[state.dayIndex];
+  const fj = day.finalJeopardy;
+  state.finalWagers = {};
+  state.finalAwarded = {};
+  // Stage 1: show category and ask for wagers
+  const c = $('finalContent');
+  c.innerHTML = `
+    <h2>FINAL JEOPARDY</h2>
+    <div class="stage-info">Category</div>
+    <div class="clue-text" style="font-size:clamp(1.6rem,4vw,3rem);text-shadow:3px 3px 0 #000;text-transform:uppercase;font-weight:900;color:#FFCC00;margin-bottom:24px;">${fj.category}</div>
+    <div class="stage-info">Each team enters a private wager (no peeking!) up to their current score. Teams with $0 or less may not wager.</div>
+    <div class="final-wagers" id="finalWagerGrid"></div>
+    <div style="margin-top:16px;">
+      <button class="secondary-btn" onclick="showScreen('board')">Back to Board</button>
+      <button class="primary-btn" onclick="finalRevealClue()">Reveal Clue</button>
+    </div>
+  `;
+  const wg = $('finalWagerGrid');
+  state.teams.forEach((team, i) => {
+    const max = Math.max(team.score, 0);
+    const card = document.createElement('div');
+    card.className = 'wager-card';
+    card.innerHTML = `
+      <div class="name">${team.name}</div>
+      <div class="current-score">Current: $${team.score} (max wager: $${max})</div>
+      <input type="number" min="0" max="${max}" placeholder="Wager $" data-team="${i}">
+    `;
+    wg.appendChild(card);
+  });
+  showScreen('finalScreen');
+}
+
+function finalRevealClue() {
+  const inputs = document.querySelectorAll('#finalWagerGrid input');
+  state.finalWagers = {};
+  inputs.forEach(inp => {
+    const i = parseInt(inp.dataset.team);
+    let w = parseInt(inp.value);
+    if (isNaN(w) || w < 0) w = 0;
+    const max = Math.max(state.teams[i].score, 0);
+    if (w > max) w = max;
+    state.finalWagers[i] = w;
+  });
+  const fj = DAYS[state.dayIndex].finalJeopardy;
+  const c = $('finalContent');
+  c.innerHTML = `
+    <h2>FINAL JEOPARDY</h2>
+    <div class="stage-info">Category: ${fj.category}</div>
+    <div class="clue-text" style="font-size:clamp(1.4rem,3.5vw,2.6rem);text-shadow:3px 3px 0 #000;text-transform:uppercase;font-weight:900;margin:20px 0;">${fj.clue}</div>
+    <div style="margin-top:16px;">
+      <button class="primary-btn" onclick="finalRevealAnswer()">Reveal Answer &amp; Score</button>
+    </div>
+  `;
+}
+
+function finalRevealAnswer() {
+  const fj = DAYS[state.dayIndex].finalJeopardy;
+  const c = $('finalContent');
+  c.innerHTML = `
+    <h2>FINAL JEOPARDY</h2>
+    <div class="stage-info">Category: ${fj.category}</div>
+    <div class="clue-text" style="font-size:clamp(1.2rem,3vw,2rem);font-weight:700;margin:12px 0;">${fj.clue}</div>
+    <div style="font-size:clamp(1.6rem,4vw,3rem);color:#FFCC00;text-shadow:3px 3px 0 #000;font-weight:900;margin:20px 0;">${fj.answer}</div>
+    <div class="stage-info">Score each team's response:</div>
+    <div class="final-results" id="finalResultGrid"></div>
+    <div style="margin-top:20px;">
+      <button class="primary-btn" onclick="finishGame()">See Final Standings &rarr;</button>
+    </div>
+  `;
+  const rg = $('finalResultGrid');
+  state.teams.forEach((team, i) => {
+    const wager = state.finalWagers[i] || 0;
+    const card = document.createElement('div');
+    card.className = 'result-card';
+    card.innerHTML = `
+      <div class="name">${team.name}</div>
+      <div class="current-score">Current: $${team.score} | Wager: $${wager}</div>
+      <div class="actions">
+        <button data-team="${i}" data-delta="${wager}">Correct +$${wager}</button>
+        <button class="wrong" data-team="${i}" data-delta="${-wager}">Wrong -$${wager}</button>
+      </div>
+      <div class="awarded" data-team="${i}" style="margin-top:6px;font-size:0.9rem;opacity:0.85;"></div>
+    `;
+    rg.appendChild(card);
+  });
+  rg.querySelectorAll('button').forEach(b => {
+    b.addEventListener('click', () => {
+      const i = parseInt(b.dataset.team);
+      if (state.finalAwarded[i]) return; // only allow one award per team
+      const delta = parseInt(b.dataset.delta);
+      state.teams[i].score += delta;
+      state.finalAwarded[i] = true;
+      const card = b.closest('.result-card');
+      card.querySelector('.awarded').textContent = `New score: $${state.teams[i].score}`;
+      card.querySelectorAll('button').forEach(x => { x.style.opacity = 0.4; x.style.pointerEvents = 'none'; });
+    });
+  });
+}
+
+function finishGame() {
+  const ranked = state.teams.map((t, i) => ({...t, idx: i})).sort((a, b) => b.score - a.score);
+  const winner = ranked[0];
+  $('winnerLine').innerHTML = `Winner: <strong style="color:#FFCC00">${winner.name}</strong> with <strong>$${winner.score}</strong>`;
+  const fs = $('finalStandings');
+  fs.innerHTML = '';
+  ranked.forEach((t, i) => {
+    const place = ['1st','2nd','3rd','4th','5th','6th'][i];
+    const row = document.createElement('div');
+    row.className = 'standing' + (i === 0 ? ' first' : '');
+    row.innerHTML = `
+      <span class="place">${place}</span>
+      <span class="name">${t.name}</span>
+      <span class="pts">$${t.score}</span>
+    `;
+    fs.appendChild(row);
+  });
+  showScreen('gameOver');
+}
+
+$('playSameDayBtn').addEventListener('click', () => {
+  state.teams.forEach(t => t.score = 0);
+  const day = DAYS[state.dayIndex];
+  state.used = day.categories.map(cat => cat.clues.map(() => false));
+  renderBoard();
+  renderScoreboard();
+  showScreen('board');
+});
+$('backToPickerBtn2').addEventListener('click', () => showScreen('dayPicker'));
+
+/* ---------- ANSWER KEY (PRINT) ---------- */
+function printAnswerKey() {
+  const day = DAYS[state.dayIndex];
+  const w = window.open('', '_blank');
+  if (!w) { alert('Please allow pop-ups to print the answer key.'); return; }
+  let html = `
+<!DOCTYPE html><html><head><meta charset="UTF-8">
+<title>Day ${day.id} Answer Key — ${day.topic}</title>
+<style>
+  body { font-family: Georgia, serif; padding: 24px; color: #000; background: #fff; line-height: 1.4; }
+  h1 { font-size: 1.6rem; margin-bottom: 4px; }
+  .sub { font-size: 0.95rem; color: #555; margin-bottom: 18px; }
+  h2 { font-size: 1.15rem; margin: 18px 0 6px; padding: 4px 8px; background: #060CE9; color: #FFCC00; }
+  table { width: 100%; border-collapse: collapse; margin-bottom: 8px; }
+  td { vertical-align: top; padding: 6px 8px; border-bottom: 1px solid #ccc; }
+  td.val { width: 60px; font-weight: bold; color: #060CE9; }
+  td.ans { width: 30%; font-weight: bold; }
+  td.dd { color: #c00; font-weight: bold; padding-left: 4px; }
+  .final { background: #fffbe5; padding: 12px; border: 2px solid #060CE9; margin-top: 18px; }
+  .final h3 { color: #060CE9; margin-bottom: 6px; }
+  @media print { @page { margin: 0.5in; } }
+</style>
+</head><body>
+<h1>Day ${day.id}: ${day.topic} — Answer Key</h1>
+<div class="sub">${day.subtitle} · ${day.teks}</div>`;
+  day.categories.forEach((cat, ci) => {
+    html += `<h2>${cat.title}</h2><table>`;
+    cat.clues.forEach((cl, ri) => {
+      const isDD = day.dailyDoubles.some(dd => dd.c === ci && dd.r === ri);
+      html += `<tr><td class="val">$${cl.v}${isDD ? ' <span class="dd">★ DD</span>' : ''}</td><td>${escapeHtml(cl.c)}</td><td class="ans">${escapeHtml(cl.a)}</td></tr>`;
+    });
+    html += `</table>`;
+  });
+  html += `<div class="final"><h3>FINAL JEOPARDY — ${escapeHtml(day.finalJeopardy.category)}</h3>
+    <p>${escapeHtml(day.finalJeopardy.clue)}</p>
+    <p style="margin-top:6px;"><strong>Answer:</strong> ${escapeHtml(day.finalJeopardy.answer)}</p></div>
+    <p style="margin-top:12px;font-size:0.85rem;color:#666;">★ DD = Daily Double location</p>
+    <script>window.print();<\/script>
+    </body></html>`;
+  w.document.write(html);
+  w.document.close();
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+/* ---------- INIT ---------- */
+renderDayPicker();
+</script>
+</body>
+</html>
